@@ -7,7 +7,13 @@ import kotlinx.coroutines.delay
 
 class PhoneException(message: String) : Exception(message)
 
-interface PhoneControl {
+/**
+ * Shared boundary between the voice/AI agent and device-specific actions.
+ *
+ * Implementations must enforce platform and user-consent rules themselves. The planner is
+ * untrusted input: never treat a model-generated Move as authorization to perform an action.
+ */
+interface PhoneActions {
     suspend fun capture(includeImage: Boolean): Screen
     suspend fun perform(move: Move, screen: Screen)
     suspend fun fingerprint(): Int
@@ -27,13 +33,10 @@ interface PhoneControl {
         perform(Move.Home, capture(includeImage = false))
     }
 
-    /**
-     * On the recent apps screen, swipes the app cards away one by one, at most [max], and
-     * returns how many went. Phones without such a screen return 0.
-     */
+    /** Closes at most [max] recent-app cards and returns the number closed. */
     suspend fun dismissRecentCards(selfPkg: String, max: Int): Int = 0
 
-    /** Waits until the screen differs from [from], for at most [ms]. True when it changed. */
+    /** Waits until the screen differs from [from], for at most [ms]. */
     suspend fun waitChange(from: Int, ms: Long): Boolean {
         var left = ms
         while (left > 0) {
@@ -44,3 +47,6 @@ interface PhoneControl {
         return fingerprint() != from
     }
 }
+
+/** Compatibility name retained while existing Full-edition code migrates to PhoneActions. */
+typealias PhoneControl = PhoneActions
