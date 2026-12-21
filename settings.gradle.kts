@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "SpaceJump"
+rootProject.name = "L.Tech Nexora"
 include(":app")
