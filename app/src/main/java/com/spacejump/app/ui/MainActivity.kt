@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.spacejump.app.R
 import com.spacejump.app.agent.Phase
 import com.spacejump.app.data.AppSettings
@@ -121,6 +122,20 @@ class MainActivity : AppCompatActivity() {
             openSettings()
             return
         }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Your screen and privacy")
+            .setMessage(
+                "During an active Nexora session, the assistant reads visible screen text and controls to understand your request. " +
+                    "When a task needs it, a screenshot may also be sent with that screen information to the AI provider selected in Settings (OpenRouter). " +
+                    "Do not use Nexora on screens containing private messages, passwords, OTPs, banking or payment details. " +
+                    "You can stop the session at any time using the Stop button or notification."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue") { _, _ -> continueStarting() }
+            .show()
+    }
+
+    private fun continueStarting() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
