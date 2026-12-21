@@ -71,10 +71,8 @@ give SpaceJump the permissions it needs, and save the key in the app.
 2. If Android says your browser or Files app **isn't allowed to install unknown apps**, tap
    **Settings**, turn on **Allow from this source**, and go back.
 3. Tap **Install**.
-4. If **Google Play Protect** warns that it doesn't recognise the developer, tap
-   **More details → Install anyway**. This happens with any app installed from outside the
-   Play Store.
-5. Tap **Open**.
+4. If Google Play Protect blocks the app, **stop the installation**. Do not disable Play Protect or attempt to bypass a security block. Use only a build and distribution channel that has completed the required security and policy review.
+5. Tap **Open** only after Android permits installation normally and you trust the verified publisher and package.
 
 > **Updating later:** download the newer APK and install it over the old one. Your settings
 > and key stay.
