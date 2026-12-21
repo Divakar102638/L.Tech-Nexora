@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish this build on the Releases page"
+        description: "Publish this signed build on the Releases page"
         type: boolean
         default: false
 
@@ -39,36 +39,39 @@ jobs:
             echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Signing with the release key."
           else
-            echo "::warning::No signing secrets set, so this build is only checked, not published."
+            echo "No release signing key configured; a debug APK will be uploaded for testing."
           fi
 
-      - name: Test and build
+      - name: Test and build APKs
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleRelease --stacktrace
+          ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
 
-      - name: Name the APK
-        if: env.SIGNING_KEYSTORE_PATH != ''
-        run: cp app/build/outputs/apk/release/app-release.apk "LTech-Nexora-${{ github.run_number }}.apk"
+      - name: Prepare debug APK for testing
+        run: cp app/build/outputs/apk/debug/app-debug.apk "LTech-Nexora-${{ github.run_number }}-debug.apk"
 
-      - uses: actions/upload-artifact@v4
-        if: env.SIGNING_KEYSTORE_PATH != ''
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
         with:
-          name: L.Tech Nexora-${{ github.run_number }}
-          path: SpaceJump-${{ github.run_number }}.apk
+          name: LTech-Nexora-${{ github.run_number }}-debug
+          path: LTech-Nexora-${{ github.run_number }}-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
-      # Every push is tested and built. A release is published only when someone runs this
-      # workflow by hand on main with "publish" ticked.
+      - name: Prepare signed release APK
+        if: env.SIGNING_KEYSTORE_PATH != ''
+        run: cp app/build/outputs/apk/release/app-release.apk "LTech-Nexora-${{ github.run_number }}-release.apk"
+
       - name: Publish release
         if: env.SIGNING_KEYSTORE_PATH != '' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: L.Tech Nexora build ${{ github.run_number }}
-          body: "Open this page on your phone, tap the APK below to download it, then install it."
-          files: SpaceJump-${{ github.run_number }}.apk
+          body: "Signed L.Tech Nexora APK build."
+          files: LTech-Nexora-${{ github.run_number }}-release.apk
           make_latest: true
