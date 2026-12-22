@@ -25,11 +25,13 @@ android {
             dimension = "edition"
             applicationIdSuffix = ".play"
             versionNameSuffix = "-play"
+            buildConfigField("boolean", "NEXORA_FULL_EDITION", "false")
         }
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
             versionNameSuffix = "-full"
+            buildConfigField("boolean", "NEXORA_FULL_EDITION", "true")
         }
     }
 
@@ -61,14 +63,6 @@ android {
         buildConfig = true
     }
 
-    productFlavors {
-        getByName("play") {
-            buildConfigField("boolean", "NEXORA_FULL_EDITION", "false")
-        }
-        getByName("full") {
-            buildConfigField("boolean", "NEXORA_FULL_EDITION", "true")
-        }
-    }
 }
 
 kotlin {
