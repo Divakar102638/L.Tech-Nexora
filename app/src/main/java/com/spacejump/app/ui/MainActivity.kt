@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private var playJob: Job? = null
     private var playSpeaker: Speaker? = null
     private var playBusy = false
+    private var playTurnActive = false
 
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         refresh()
@@ -195,13 +196,16 @@ class MainActivity : AppCompatActivity() {
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to L.Tech Nexora")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
+        playTurnActive = true
         try { recognizePlay.launch(intent) }
         catch (e: Exception) {
+            playTurnActive = false
             Toast.makeText(this, "Unable to start speech recognition: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun answerPlay(heard: String) {
+        playTurnActive = true
         playBusy = true
         talk.text = "Stop"
         idleGroup.visibility = View.GONE
@@ -222,7 +226,9 @@ class MainActivity : AppCompatActivity() {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                statusLabel.text = e.message ?: "Unable to get an AI response."
+                statusLabel.text = "AI request failed"
+                statusDetail.text = e.message ?: "Unable to get an AI response. Check your connection, API key, model and OpenRouter credits."
+                statusDetail.visibility = View.VISIBLE
             } finally {
                 playBusy = false
                 talk.text = "Talk"
@@ -231,6 +237,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun finishPlayTurn(message: String) {
+        playTurnActive = false
         playBusy = false
         playJob = null
         statusLabel.text = message
@@ -268,6 +275,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.payment_off).visibility =
             if (BuildConfig.NEXORA_FULL_EDITION && Setup.accessibilityOn()) View.VISIBLE else View.GONE
         if (!::talk.isInitialized) return
+        if (!BuildConfig.NEXORA_FULL_EDITION && playTurnActive) {
+            modelsLine.text = Names.model(settings.primaryModel) +
+                if (settings.fallbackModel.isNotBlank() && settings.fallbackModel != settings.primaryModel) "  ·  backup ${Names.model(settings.fallbackModel)}" else ""
+            return
+        }
         val running = SessionBus.running.value
         val missing = Setup.missing(this, secrets)
 
