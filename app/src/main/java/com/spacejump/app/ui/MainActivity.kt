@@ -112,6 +112,10 @@ class MainActivity : AppCompatActivity() {
     private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
 
     private fun onTalk() {
+        if (!BuildConfig.NEXORA_FULL_EDITION) {
+            Toast.makeText(this, "Nexora Play does not automate other apps or read screen content. Voice chat is not enabled in this build yet.", Toast.LENGTH_LONG).show()
+            return
+        }
         if (SessionBus.running.value) {
             SpaceJumpService.instance?.stopSession()
             return
@@ -157,7 +161,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        findViewById<View>(R.id.payment_off).visibility = if (Setup.accessibilityOn()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.payment_off).visibility =
+            if (BuildConfig.NEXORA_FULL_EDITION && Setup.accessibilityOn()) View.VISIBLE else View.GONE
         if (!::talk.isInitialized) return
         val running = SessionBus.running.value
         val missing = Setup.missing(this, secrets)
