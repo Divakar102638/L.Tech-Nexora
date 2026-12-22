@@ -9,7 +9,7 @@ import com.spacejump.app.data.SecretStore
 import com.spacejump.app.service.SpaceJumpService
 
 object Setup {
-    const val TOTAL = 3
+    val total: Int get() = if (BuildConfig.NEXORA_FULL_EDITION) 3 else 2
 
     fun accessibilityOn() = BuildConfig.NEXORA_FULL_EDITION && SpaceJumpService.instance != null
 
