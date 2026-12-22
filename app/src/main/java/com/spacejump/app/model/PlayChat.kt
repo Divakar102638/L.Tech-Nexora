@@ -18,8 +18,14 @@ object PlayChat {
         .callTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    suspend fun reply(apiKey: String, model: String, userText: String): String = withContext(Dispatchers.IO) {
-        require(apiKey.isNotBlank()) { "Add your OpenRouter key in Settings." }
+    suspend fun reply(apiKey: String, model: String, userText: String): String =
+        complete("https://openrouter.ai/api/v1/chat/completions", apiKey, model, userText, "OpenRouter")
+
+    suspend fun replyGroq(apiKey: String, userText: String): String =
+        complete("https://api.groq.com/openai/v1/chat/completions", apiKey, "llama-3.3-70b-versatile", userText, "Groq")
+
+    private suspend fun complete(endpoint: String, apiKey: String, model: String, userText: String, provider: String): String = withContext(Dispatchers.IO) {
+        require(apiKey.isNotBlank()) { "Add your $provider API key in Settings." }
         require(userText.isNotBlank()) { "I didn't hear anything. Please try again." }
         val body = JSONObject()
             .put("model", model)
@@ -34,10 +40,8 @@ object PlayChat {
                 .put(JSONObject().put("role", "user").put("content", userText)))
 
         val request = Request.Builder()
-            .url("https://openrouter.ai/api/v1/chat/completions")
+            .url(endpoint)
             .header("Authorization", "Bearer $apiKey")
-            .header("HTTP-Referer", "https://github.com/Divakar102638/L.Tech-Nexora")
-            .header("X-Title", "L.Tech Nexora")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
@@ -45,7 +49,7 @@ object PlayChat {
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 val detail = runCatching { JSONObject(raw).optJSONObject("error")?.optString("message") }.getOrNull()
-                throw IllegalStateException("OpenRouter error ${response.code}: ${detail?.takeIf { it.isNotBlank() } ?: "Please check your model, key and credits."}")
+                throw IllegalStateException("$provider error ${response.code}: ${detail?.takeIf { it.isNotBlank() } ?: "Please check your model, key and credits."}")
             }
             val answer = JSONObject(raw).optJSONArray("choices")
                 ?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty().trim()
