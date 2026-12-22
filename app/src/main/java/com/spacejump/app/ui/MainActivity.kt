@@ -12,6 +12,7 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.RecognizerIntent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -26,7 +27,10 @@ import com.spacejump.app.data.AppSettings
 import com.spacejump.app.data.SecretStore
 import com.spacejump.app.service.SessionBus
 import com.spacejump.app.service.SpaceJumpService
+import com.spacejump.app.service.Speaker
+import com.spacejump.app.model.PlayChat
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,8 +51,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var haloOuter: View
     private lateinit var haloInner: View
     private lateinit var modelsLine: TextView
+    private var playJob: Job? = null
+    private var playSpeaker: Speaker? = null
+    private var playBusy = false
 
-    private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
+    private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refresh()
+        if (granted && !BuildConfig.NEXORA_FULL_EDITION) launchPlayRecognition()
+        else if (!granted) Toast.makeText(this, "Microphone permission is needed for voice chat.", Toast.LENGTH_LONG).show()
+    }
+
+    private val recognizePlay = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val heard = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (heard.isNotBlank()) answerPlay(heard)
+            else finishPlayTurn("I didn't hear anything. Tap Talk and try again.")
+        } else finishPlayTurn("Voice input cancelled. Tap Talk to try again.")
+    }
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { start() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -105,6 +124,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onDestroy() {
+        playJob?.cancel()
+        playSpeaker?.shutdown()
+        playSpeaker = null
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         refresh()
@@ -114,7 +140,22 @@ class MainActivity : AppCompatActivity() {
 
     private fun onTalk() {
         if (!BuildConfig.NEXORA_FULL_EDITION) {
-            Toast.makeText(this, "Nexora Play does not automate other apps. Voice-only assistant chat is coming in a future update.", Toast.LENGTH_LONG).show()
+            if (playBusy) {
+                playJob?.cancel()
+                playSpeaker?.quiet()
+                finishPlayTurn("Stopped.")
+                return
+            }
+            if (!Setup.micAllowed(this)) {
+                askMic.launch(Manifest.permission.RECORD_AUDIO)
+                return
+            }
+            if (secrets.openRouterKey.isBlank()) {
+                Toast.makeText(this, "Add your OpenRouter key in Settings first.", Toast.LENGTH_LONG).show()
+                openSettings()
+                return
+            }
+            launchPlayRecognition()
             return
         }
         if (SessionBus.running.value) {
@@ -138,6 +179,68 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Continue") { _, _ -> continueStarting() }
             .show()
+    }
+
+
+    private fun launchPlayRecognition() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            Toast.makeText(this, "Speech recognition is not available on this phone.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val language = com.spacejump.app.agent.SpeechLanguage.listenAs(settings.language)
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, language)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to L.Tech Nexora")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        try { recognizePlay.launch(intent) }
+        catch (e: Exception) {
+            Toast.makeText(this, "Unable to start speech recognition: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun answerPlay(heard: String) {
+        playBusy = true
+        talk.text = "Stop"
+        idleGroup.visibility = View.GONE
+        liveGroup.visibility = View.VISIBLE
+        tipsGroup.visibility = View.GONE
+        haloOuter.visibility = View.INVISIBLE
+        haloInner.visibility = View.INVISIBLE
+        statusLabel.text = "Thinking"
+        statusDetail.text = heard
+        statusDetail.visibility = View.VISIBLE
+        playJob = lifecycleScope.launch {
+            try {
+                val answer = PlayChat.reply(secrets.openRouterKey, settings.primaryModel, heard)
+                statusLabel.text = "Nexora"
+                statusDetail.text = answer
+                if (playSpeaker == null) playSpeaker = Speaker(this@MainActivity, settings.language, {})
+                playSpeaker?.say(answer)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                statusLabel.text = e.message ?: "Unable to get an AI response."
+            } finally {
+                playBusy = false
+                talk.text = "Talk"
+            }
+        }
+    }
+
+    private fun finishPlayTurn(message: String) {
+        playBusy = false
+        playJob = null
+        statusLabel.text = message
+        statusDetail.visibility = View.GONE
+        liveGroup.visibility = View.GONE
+        idleGroup.visibility = View.VISIBLE
+        tipsGroup.visibility = View.VISIBLE
+        haloOuter.visibility = View.VISIBLE
+        haloInner.visibility = View.VISIBLE
+        talk.text = "Talk"
     }
 
     private fun continueStarting() {
