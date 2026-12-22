@@ -95,6 +95,7 @@ class SettingsActivity : AppCompatActivity() {
         val accessibility = Setup.accessibilityOn()
         val mic = Setup.micAllowed(this)
         val key = secrets.openRouterKey
+        val groq = secrets.groqKey
         if (BuildConfig.NEXORA_FULL_EDITION) {
             setupRows.addView(row("Accessibility", if (accessibility) "On" else "Turn on", done = accessibility) {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -106,7 +107,10 @@ class SettingsActivity : AppCompatActivity() {
         setupRows.addView(row("Microphone", if (mic) "Allowed" else "Allow", done = mic) {
             if (mic) openAppSettings() else askMic.launch(Manifest.permission.RECORD_AUDIO)
         })
-        setupRows.addView(row("OpenRouter key", if (key.isBlank()) "Add" else "Saved · sk-or-…${key.takeLast(4)}", done = key.isNotBlank()) {
+        setupRows.addView(row("Groq API key", if (groq.isBlank()) "Add" else "Saved · …${groq.takeLast(4)}", done = groq.isNotBlank()) {
+            editGroqKey()
+        })
+        setupRows.addView(row("OpenRouter key (optional)", if (key.isBlank()) "Add" else "Saved · sk-or-…${key.takeLast(4)}", done = key.isNotBlank()) {
             editKey()
         })
 
@@ -171,6 +175,28 @@ class SettingsActivity : AppCompatActivity() {
     private fun padded(view: View): View = FrameLayout(this).apply {
         setPadding(dp(24), dp(8), dp(24), 0)
         addView(view)
+    }
+
+    private fun editGroqKey() {
+        val field = input("gsk_…", password = true)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Groq API key")
+            .setMessage("Create a key at console.groq.com/keys. It is stored encrypted on this phone.")
+            .setView(padded(field))
+            .setPositiveButton("Save") { _, _ ->
+                val value = field.text.toString().trim()
+                if (value.isNotEmpty()) {
+                    secrets.groqKey = value
+                    toast("Groq key saved")
+                }
+                render()
+            }
+            .setNeutralButton("Remove") { _, _ ->
+                secrets.groqKey = ""
+                render()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun editKey() {
