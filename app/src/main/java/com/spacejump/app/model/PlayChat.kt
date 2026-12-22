@@ -22,7 +22,7 @@ object PlayChat {
         complete("https://openrouter.ai/api/v1/chat/completions", apiKey, model, userText, "OpenRouter")
 
     suspend fun replyGroq(apiKey: String, userText: String): String =
-        complete("https://api.groq.com/openai/v1/chat/completions", apiKey, "llama-3.3-70b-versatile", userText, "Groq")
+        complete("https://api.groq.com/openai/v1/chat/completions", apiKey, "openai/gpt-oss-120b", userText, "Groq")
 
     private suspend fun complete(endpoint: String, apiKey: String, model: String, userText: String, provider: String): String = withContext(Dispatchers.IO) {
         require(apiKey.isNotBlank()) { "Add your $provider API key in Settings." }
