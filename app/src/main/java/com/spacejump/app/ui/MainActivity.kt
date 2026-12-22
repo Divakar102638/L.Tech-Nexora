@@ -151,8 +151,8 @@ class MainActivity : AppCompatActivity() {
                 askMic.launch(Manifest.permission.RECORD_AUDIO)
                 return
             }
-            if (secrets.openRouterKey.isBlank()) {
-                Toast.makeText(this, "Add your OpenRouter key in Settings first.", Toast.LENGTH_LONG).show()
+            if (secrets.groqKey.isBlank() && secrets.openRouterKey.isBlank()) {
+                Toast.makeText(this, "Add your Groq API key in Settings first.", Toast.LENGTH_LONG).show()
                 openSettings()
                 return
             }
@@ -218,7 +218,11 @@ class MainActivity : AppCompatActivity() {
         statusDetail.visibility = View.VISIBLE
         playJob = lifecycleScope.launch {
             try {
-                val answer = PlayChat.reply(secrets.openRouterKey, settings.primaryModel, heard)
+                val answer = if (secrets.groqKey.isNotBlank()) {
+                    PlayChat.replyGroq(secrets.groqKey, heard)
+                } else {
+                    PlayChat.reply(secrets.openRouterKey, settings.primaryModel, heard)
+                }
                 statusLabel.text = "Nexora"
                 statusDetail.text = answer
                 if (playSpeaker == null) playSpeaker = Speaker(this@MainActivity, settings.language, {})
