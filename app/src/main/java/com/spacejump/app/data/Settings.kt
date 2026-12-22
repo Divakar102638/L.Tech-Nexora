@@ -29,32 +29,39 @@ class SecretStore(context: Context) {
         return generator.generateKey()
     }
 
+    var groqKey: String
+        get() = decrypt(GROQ)
+        set(value) = encrypt(GROQ, value)
+
     var openRouterKey: String
-        get() {
-            val stored = prefs.getString(OPENROUTER, null) ?: return ""
-            return try {
-                val bytes = Base64.decode(stored, Base64.NO_WRAP)
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12))
-                String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8)
-            } catch (e: Exception) {
-                ""
-            }
-        }
-        set(value) {
-            if (value.isBlank()) {
-                prefs.edit().remove(OPENROUTER).apply()
-                return
-            }
+        get() = decrypt(OPENROUTER)
+        set(value) = encrypt(OPENROUTER, value)
+
+    private fun decrypt(name: String): String {
+        val stored = prefs.getString(name, null) ?: return ""
+        return try {
+            val bytes = Base64.decode(stored, Base64.NO_WRAP)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
-            val sealed = cipher.iv + cipher.doFinal(value.trim().toByteArray(Charsets.UTF_8))
-            prefs.edit().putString(OPENROUTER, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12))
+            String(cipher.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8)
+        } catch (e: Exception) { "" }
+    }
+
+    private fun encrypt(name: String, value: String) {
+        if (value.isBlank()) {
+            prefs.edit().remove(name).apply()
+            return
         }
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val sealed = cipher.iv + cipher.doFinal(value.trim().toByteArray(Charsets.UTF_8))
+        prefs.edit().putString(name, Base64.encodeToString(sealed, Base64.NO_WRAP)).apply()
+    }
 
     companion object {
         private const val ALIAS = "spacejump_secrets"
         private const val OPENROUTER = "openrouter"
+        private const val GROQ = "groq"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
     }
 }
