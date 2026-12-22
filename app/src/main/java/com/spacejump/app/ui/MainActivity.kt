@@ -114,7 +114,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onTalk() {
         if (!BuildConfig.NEXORA_FULL_EDITION) {
-            Toast.makeText(this, "Nexora Play does not automate other apps or read screen content. Voice chat is not enabled in this build yet.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Nexora Play does not automate other apps. Voice-only assistant chat is coming in a future update.", Toast.LENGTH_LONG).show()
             return
         }
         if (SessionBus.running.value) {
