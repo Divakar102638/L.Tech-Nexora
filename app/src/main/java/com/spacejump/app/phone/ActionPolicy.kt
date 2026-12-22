@@ -26,7 +26,7 @@ object ActionPolicy {
         if (move !is Move.Type) return false
         if (move.text.length > 2000) return true
         val credentialPattern = Regex(
-            "(?i)(password|passcode|one[ -]?time[ -]?password|\\\\botp\\\\b|cvv|cvc|card number|upi pin|mpin)"
+            "(?i)(password|passcode|one[ -]?time[ -]?password|otp|cvv|cvc|card number|upi pin|mpin)"
         )
         return credentialPattern.containsMatchIn(move.text)
     }
