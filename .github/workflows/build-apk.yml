@@ -49,16 +49,26 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug assembleRelease --stacktrace
+          ./gradlew testPlayDebugUnitTest testFullDebugUnitTest assemblePlayDebug assembleFullDebug --stacktrace
 
-      - name: Prepare debug APK for testing
-        run: cp app/build/outputs/apk/debug/app-debug.apk "LTech-Nexora-${{ github.run_number }}-debug.apk"
+      - name: Prepare edition APKs for testing
+        run: |
+          cp app/build/outputs/apk/play/debug/app-play-debug.apk "LTech-Nexora-Play-${{ github.run_number }}-debug.apk"
+          cp app/build/outputs/apk/full/debug/app-full-debug.apk "LTech-Nexora-Full-${{ github.run_number }}-debug.apk"
 
-      - name: Upload debug APK
+      - name: Upload Play edition APK
         uses: actions/upload-artifact@v4
         with:
-          name: LTech-Nexora-${{ github.run_number }}-debug
-          path: LTech-Nexora-${{ github.run_number }}-debug.apk
+          name: LTech-Nexora-Play-${{ github.run_number }}-debug
+          path: LTech-Nexora-Play-${{ github.run_number }}-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Full edition APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LTech-Nexora-Full-${{ github.run_number }}-debug
+          path: LTech-Nexora-Full-${{ github.run_number }}-debug.apk
           if-no-files-found: error
           retention-days: 14
 
