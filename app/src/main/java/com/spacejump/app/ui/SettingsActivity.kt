@@ -96,7 +96,7 @@ class SettingsActivity : AppCompatActivity() {
             })
             setupRows.addView(row("Excluded apps", "Choose apps") { chooseExcludedApps() })
         } else {
-            setupRows.addView(row("Edition", "Nexora Play · no screen automation"))
+            setupRows.addView(row("Edition", "Nexora Play · no screen automation") { })
         }
         setupRows.addView(row("Microphone", if (mic) "Allowed" else "Allow", done = mic) {
             if (mic) openAppSettings() else askMic.launch(Manifest.permission.RECORD_AUDIO)
