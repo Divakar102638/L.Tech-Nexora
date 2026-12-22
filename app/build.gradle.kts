@@ -60,6 +60,15 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    productFlavors {
+        getByName("play") {
+            buildConfigField("boolean", "NEXORA_FULL_EDITION", "false")
+        }
+        getByName("full") {
+            buildConfigField("boolean", "NEXORA_FULL_EDITION", "true")
+        }
+    }
 }
 
 kotlin {
