@@ -90,10 +90,14 @@ class SettingsActivity : AppCompatActivity() {
         val accessibility = Setup.accessibilityOn()
         val mic = Setup.micAllowed(this)
         val key = secrets.openRouterKey
-        setupRows.addView(row("Accessibility", if (accessibility) "On" else "Turn on", done = accessibility) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        })
-        setupRows.addView(row("Excluded apps", "Choose apps") { chooseExcludedApps() })
+        if (BuildConfig.NEXORA_FULL_EDITION) {
+            setupRows.addView(row("Accessibility", if (accessibility) "On" else "Turn on", done = accessibility) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+            setupRows.addView(row("Excluded apps", "Choose apps") { chooseExcludedApps() })
+        } else {
+            setupRows.addView(row("Edition", "Nexora Play · no screen automation"))
+        }
         setupRows.addView(row("Microphone", if (mic) "Allowed" else "Allow", done = mic) {
             if (mic) openAppSettings() else askMic.launch(Manifest.permission.RECORD_AUDIO)
         })
