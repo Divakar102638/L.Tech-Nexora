@@ -17,6 +17,22 @@ android {
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
 
+    // Keep the two distribution targets explicit. The Play variant must not merge
+    // the AccessibilityService declaration from the Full variant's main manifest.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("play") {
+            dimension = "edition"
+            applicationIdSuffix = ".play"
+            versionNameSuffix = "-play"
+        }
+        create("full") {
+            dimension = "edition"
+            applicationIdSuffix = ".full"
+            versionNameSuffix = "-full"
+        }
+    }
+
     val keystorePath = System.getenv("SIGNING_KEYSTORE_PATH")
     signingConfigs {
         if (keystorePath != null) {
