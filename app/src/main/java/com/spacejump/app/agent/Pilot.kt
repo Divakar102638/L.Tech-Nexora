@@ -941,6 +941,16 @@ class Pilot(
     }
 
     private suspend fun carryOut(move: Move, m: Mission, screen: Screen, budget: Budget): Boolean {
+        val policy = com.spacejump.app.phone.ActionPolicy
+        if (policy.decide(move) == com.spacejump.app.phone.ActionDecision.DENY ||
+            policy.isNeverAutomated(move, screen)
+        ) {
+            val why = "This action is blocked by Nexora's safety policy"
+            remember(m, move, "refused: $why")
+            log("Refused: $why")
+            onStep("Refused", why)
+            return false
+        }
         Guard.forbidden(move, screen, selfPkg)?.let {
             remember(m, move, "refused: $it")
             log("Refused: $it")
@@ -959,7 +969,11 @@ class Pilot(
             log("Refused: ${MoveCodec.encode(move)} did nothing twice")
             return false
         }
-        Guard.check(move, screen)?.let { countdown(it) }
+        val confirmation = Guard.check(move, screen)
+            ?: if (policy.decide(move) == com.spacejump.app.phone.ActionDecision.REQUIRE_USER_CONFIRMATION) {
+                policy.confirmationLabel(move)
+            } else null
+        confirmation?.let { countdown(it) }
         if (budget.moves >= MAX_MOVES) throw Halt("Gave up", "Stopped after $MAX_MOVES moves")
         budget.moves++
         show(AgentStatus(Phase.ACTING, move.label, m.hearing))
