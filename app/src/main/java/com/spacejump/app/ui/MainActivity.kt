@@ -285,7 +285,7 @@ class MainActivity : AppCompatActivity() {
             setupCard.visibility = View.GONE
         } else {
             setupCard.visibility = View.VISIBLE
-            setupTitle.text = "Finish setup · ${Setup.total - missing.size} of ${Setup.TOTAL} done"
+            setupTitle.text = "Finish setup · ${Setup.total - missing.size} of ${Setup.total} done"
             setupDetail.text = "Next: ${missing.first()}"
         }
 
