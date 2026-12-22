@@ -558,7 +558,7 @@ class Pilot(
             val clear = RecentsScreen.clearAll(recents)
             if (clear != null) {
                 val tap = Move.Tap(clear.id)
-                Guard.check(tap, recents)?.let { countdown(it) }
+                countdown(Guard.check(tap, recents) ?: "Close all recent apps")
                 phone.perform(tap, recents)
                 result = "Closed all apps"
                 phone.waitQuiet()
