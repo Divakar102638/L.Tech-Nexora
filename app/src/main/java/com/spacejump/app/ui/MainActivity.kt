@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.spacejump.app.R
+import com.spacejump.app.BuildConfig
 import com.spacejump.app.agent.Phase
 import com.spacejump.app.data.AppSettings
 import com.spacejump.app.data.SecretStore
