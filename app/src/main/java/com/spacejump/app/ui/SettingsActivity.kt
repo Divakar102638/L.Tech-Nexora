@@ -52,10 +52,15 @@ class SettingsActivity : AppCompatActivity() {
         settings = AppSettings(this)
         secrets = SecretStore(this)
         setupRows = findViewById(R.id.setup_rows)
+        findViewById<TextView>(R.id.privacy_text).text = if (BuildConfig.NEXORA_FULL_EDITION) {
+            "Nexora Full uses Android Accessibility to read screen content and perform actions you request. During active sessions, screen text and screenshots may be sent to the AI provider you select. Avoid using it on private messages, passwords, OTPs, banking or payment screens. Stop the session whenever you need to."
+        } else {
+            "Nexora Play does not use an Accessibility Service, read other apps’ screen content, or automate actions in other apps. This edition is being prepared for voice-only assistant features. Your microphone is used only when you grant permission and start a supported voice feature."
+        }
         modelRows = findViewById(R.id.model_rows)
         helpRows = findViewById(R.id.help_rows)
         findViewById<ImageButton>(R.id.back).setOnClickListener { finish() }
-        findViewById<TextView>(R.id.version).text = "SpaceJump ${BuildConfig.VERSION_NAME}"
+        findViewById<TextView>(R.id.version).text = "L.Tech Nexora ${BuildConfig.VERSION_NAME}"
     }
 
     override fun onResume() {
@@ -73,7 +78,7 @@ class SettingsActivity : AppCompatActivity() {
             .filter { it.first != packageName && !automatic.protects(it.first) }
             .sortedBy { it.second.lowercase() }
         MaterialAlertDialogBuilder(this)
-            .setTitle("Turn off SpaceJump access when I open…")
+            .setTitle("Turn off Nexora access when I open…")
             .setMultiChoiceItems(apps.map { it.second }.toTypedArray(),
                 BooleanArray(apps.size) { apps[it].first in selected }) { _, i, checked ->
                 if (checked) selected.add(apps[i].first) else selected.remove(apps[i].first)
@@ -113,7 +118,7 @@ class SettingsActivity : AppCompatActivity() {
         helpRows.removeAllViews()
         helpRows.addView(row("Session log", "For bug reports") { showLog() })
         helpRows.addView(row("Report a problem", "GitHub") {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ManiraM-1/spacejump/issues/new/choose")))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Divakar102638/L.Tech-Nexora/issues/new/choose")))
         })
     }
 
@@ -268,7 +273,7 @@ class SettingsActivity : AppCompatActivity() {
             .setTitle("Session log")
             .setView(ScrollView(this).apply { addView(view) })
             .setPositiveButton("Copy") { _, _ ->
-                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("SpaceJump log", text))
+                getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("L.Tech Nexora log", text))
                 toast("Copied")
             }
             .setNegativeButton("Close", null)
